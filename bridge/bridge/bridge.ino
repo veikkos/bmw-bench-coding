@@ -105,6 +105,8 @@ static bool canRead(uint32_t& id, uint8_t& len, uint8_t* buf) {
 // One CAN frame takes longer on the 115200 baud link than on the bus, so the cluster is asked
 // to space its consecutive frames
 #define FC_STMIN 3
+// and ours are spaced too: sent back-to-back, the module sometimes drops one of a long write
+#define TX_STMIN_MIN 3
 static uint8_t s_sbuf[SERIAL_FRAME];
 static uint8_t s_sfill;
 
@@ -173,6 +175,10 @@ static bool canRead(uint32_t& id, uint8_t& len, uint8_t* buf) {
 
 #else
 #error "unsupported board/backend: Teensy 4.x with flexcan or serialcan, Pro Micro with mcp2515"
+#endif
+
+#ifndef TX_STMIN_MIN
+#define TX_STMIN_MIN 0  // least gap (ms) between our consecutive frames, whatever the ECU allows
 #endif
 
 static uint8_t crc8(const uint8_t* data, uint8_t len, uint8_t xor_out) {
@@ -266,6 +272,7 @@ static void txOnFlowControl(const uint8_t* d) {
     s_txBs = d[2];
     s_txBsCount = 0;
     s_txStmin = d[3] <= 0x7F ? d[3] : 1;  // F1-F9 = 100-900 us, round up to 1 ms
+    if (s_txStmin < TX_STMIN_MIN) s_txStmin = TX_STMIN_MIN;
     s_txState = TX_SEND_CF;
     s_txTimer = millis() - s_txStmin;     // first CF right away
 }
