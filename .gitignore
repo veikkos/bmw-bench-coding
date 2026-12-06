@@ -2,3 +2,4 @@ node_modules/
 build/
 logs/
 local/
+bridge/bridge/can_backend.h

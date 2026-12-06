@@ -1,13 +1,15 @@
-// Decides what happens to each diagnostic request E-Sys sends to the "gateway".
+// Decides what happens to each diagnostic request the PC tool (E-Sys, EDIABAS) sends to the "gateway".
 import { hex } from './bridge.js';
 
 export const GATEWAY = 0x10;
 export const FUNCTIONAL = 0xDF;
 
-// Programming (flashing) is never relayed: coding only.
+// Programming (flashing) is never relayed: coding only. Covers UDS (F-series) and KWP2000
+// (E-series): download/transfer 34-37 are the same in both.
 export function isProgramming(uds) {
   const sid = uds[0];
-  if (sid === 0x10 && (uds[1] & 0x7F) === 0x02) return true;
+  if (sid === 0x10 && (uds[1] & 0x7F) === 0x02) return true;  // UDS programming session
+  if (sid === 0x10 && uds[1] === 0x85) return true;            // KWP2000 programming mode
   if (sid >= 0x34 && sid <= 0x37) return true;
   if (sid === 0x31 && uds[1] === 0x01 && uds[2] === 0xFF && uds[3] === 0x00) return true;  // erase memory
   return false;
@@ -16,7 +18,7 @@ export function isProgramming(uds) {
 const neg = (sid, nrc) => Buffer.from([0x7F, sid, nrc]);
 
 export class Router {
-  constructor({ bridge, addrMap = { 0x60: 0x86 }, vin, log = console.log }) {
+  constructor({ bridge, addrMap, vin, log = console.log }) {
     this.bridge = bridge;
     this.addrMap = addrMap;
     this.back = Object.fromEntries(Object.entries(addrMap).map(([k, v]) => [v, Number(k)]));

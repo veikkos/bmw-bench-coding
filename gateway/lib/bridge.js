@@ -1,7 +1,8 @@
-// PC side of the bridge sketch: whole UDS requests in, whole answers out.
+// PC side of the bridge sketch: whole diagnostic requests in, whole answers out.
 import { EventEmitter } from 'node:events';
 import { SerialPort } from 'serialport';
-import { encodeFrame, FrameDecoder, TYPE, ERR_NAMES } from './bridge-proto.js';
+import { encodeFrame, FrameDecoder, TYPE, ERR_NAMES, CONFIG_STATUS } from './bridge-proto.js';
+import { encodeConfig } from './cars.js';
 
 const hex = (b) => Buffer.from(b).toString('hex').toUpperCase().replace(/(..)(?!$)/g, '$1 ');
 export { hex };
@@ -9,12 +10,20 @@ export { hex };
 const isPending = (uds) => uds.length >= 3 && uds[0] === 0x7F && uds[2] === 0x78;
 
 export class Bridge extends EventEmitter {
-  static async open(path, { helloTimeoutMs = 3000 } = {}) {
+  // Opens the port, checks the firmware and starts CAN with the car's bitrate and keep-awake frames
+  static async open(path, car, { helloTimeoutMs = 3000 } = {}) {
     const port = new SerialPort({ path, baudRate: 115200, autoOpen: false, hupcl: false });
     await new Promise((res, rej) => port.open((e) => (e ? rej(e) : res())));
     await new Promise((res) => port.set({ dtr: true, rts: false }, () => res()));
     const bridge = new Bridge(port);
-    await bridge.hello(helloTimeoutMs);
+    try {
+      const id = await bridge.hello(helloTimeoutMs);
+      if (id !== 'GWB2') throw new Error(`bridge firmware is "${id}", expected GWB2: reflash with bridge/build.ps1 -Upload`);
+      await bridge.configure(car);
+    } catch (e) {
+      await bridge.close();
+      throw e;
+    }
     return bridge;
   }
 
@@ -46,6 +55,22 @@ export class Bridge extends EventEmitter {
       const ok = (v) => { clearTimeout(t); resolve(v); };
       this.once('hello', ok);
       this.stream.write(encodeFrame(TYPE.HELLO, Buffer.alloc(0)));
+    });
+  }
+
+  configure(car, timeoutMs = 2000) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => {
+        this.off('config', done);
+        reject(new Error('no CONFIG answer from the bridge'));
+      }, timeoutMs);
+      const done = (st) => {
+        clearTimeout(t);
+        if (st === 0) resolve();
+        else reject(new Error(`bridge CONFIG failed: ${CONFIG_STATUS[st] ?? st}`));
+      };
+      this.once('config', done);
+      this.stream.write(encodeFrame(TYPE.CONFIG, encodeConfig(car)));
     });
   }
 
@@ -92,6 +117,7 @@ export class Bridge extends EventEmitter {
 
   onFrame({ type, payload }) {
     if (type === TYPE.HELLO) { this.emit('hello', payload.toString('latin1')); return; }
+    if (type === TYPE.CONFIG) { this.emit('config', payload[0]); return; }
     if (type === TYPE.LOG) { this.emit('log', `bridge: ${payload.toString('latin1')}`); return; }
     const c = this.current;
     if (type === TYPE.ERR) {

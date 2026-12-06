@@ -3,11 +3,12 @@
 import { EventEmitter } from 'node:events';
 
 export const SYNC = 0xA5;
-export const TYPE = { HELLO: 0x01, REQ: 0x02, RESP: 0x03, ERR: 0x04, LOG: 0x05 };
+export const TYPE = { HELLO: 0x01, REQ: 0x02, RESP: 0x03, ERR: 0x04, LOG: 0x05, CONFIG: 0x06 };
 export const ERR_NAMES = {
   1: 'FC_TIMEOUT', 2: 'CF_TIMEOUT', 3: 'TOO_LONG', 4: 'BAD_SEQ',
-  5: 'BUSY', 6: 'TX_FAIL', 7: 'FC_ABORT',
+  5: 'BUSY', 6: 'TX_FAIL', 7: 'FC_ABORT', 8: 'NOT_CONFIGURED',
 };
+export const CONFIG_STATUS = { 0: 'OK', 1: 'BAD_LENGTH', 2: 'BAD_BITRATE', 3: 'CAN_INIT', 4: 'BUSY' };
 export const MAX_PAYLOAD = 520;
 
 export function encodeFrame(type, payload) {

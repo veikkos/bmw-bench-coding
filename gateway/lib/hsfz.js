@@ -17,6 +17,11 @@ export function buildTelegram(ctrl, body) {
   return out;
 }
 
+// Answer to a vehicle identification request (control 0x0011), as a ZGW sends it
+export function buildIdent(vin) {
+  return buildTelegram(CTRL.IDENT, Buffer.from(`DIAGADR10BMWMAC000000000000BMWVIN${vin}`, 'latin1'));
+}
+
 export function buildDiag(src, tgt, uds) {
   return buildTelegram(CTRL.DIAG, Buffer.concat([Buffer.from([src, tgt]), uds]));
 }

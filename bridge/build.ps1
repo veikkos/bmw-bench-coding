@@ -1,15 +1,28 @@
 param(
+    [ValidateSet("promicro", "teensy41")]
+    [string]$Board = "promicro",
+    [ValidateSet("", "mcp2515", "flexcan", "serialcan")]
+    [string]$Can = "",
     [switch]$Upload,
     [string]$Port = "COM9"
 )
 
-# Builds the diagnostic bridge for the Pro Micro + MCP2515, with -Upload flashes it too.
+# Builds the diagnostic bridge, with -Upload flashes it too.
+#   promicro: Pro Micro + MCP2515 (F02 bench), port is its COM port
+#   teensy41: Teensy 4.1 (E90 bench), the Teensy is found by itself
+# -Can picks the CAN hardware: promicro has mcp2515; teensy41 has serialcan (Longan Serial CAN
+# module on Serial1, the default) or flexcan (built-in controller on CAN1 with a transceiver).
 # To go back, flash the sketch the board normally runs.
 
 $ErrorActionPreference = "Stop"
-$Fqbn = "arduino:avr:leonardo"
+$Fqbn = @{ promicro = "arduino:avr:leonardo"; teensy41 = "teensy:avr:teensy41" }[$Board]
+if (-not $Can) { $Can = @{ promicro = "mcp2515"; teensy41 = "serialcan" }[$Board] }
 $sketch = Join-Path $PSScriptRoot "bridge"
-$out = Join-Path $PSScriptRoot "build"
+$out = Join-Path $PSScriptRoot "build\$Board-$Can"
+Set-Content -Path (Join-Path $sketch "can_backend.h") -Encoding ascii -Value @(
+    "// Written by build.ps1, not committed",
+    "#define CAN_BACKEND_$($Can.ToUpper())"
+)
 
 $cli = (Get-Command arduino-cli -ErrorAction SilentlyContinue).Source
 if (-not $cli) { $cli = "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" }
@@ -18,6 +31,19 @@ if (-not (Test-Path $cli)) { throw "arduino-cli not found" }
 & $cli compile --fqbn $Fqbn --build-path $out $sketch
 if ($LASTEXITCODE -ne 0) { throw "compile failed" }
 if (-not $Upload) { exit 0 }
+
+if ($Board -eq "teensy41") {
+    # The Teensy loader takes the board's own "usb:..." address, not its COM port
+    $teensy = (& $cli board list --format json | ConvertFrom-Json).detected_ports |
+        Where-Object { $_.port.protocol -eq "teensy" } | Select-Object -First 1
+    if (-not $teensy) { throw "no Teensy found (press its program button if it does not show up)" }
+    # The loader prints progress on stderr, which must not count as an error
+    $ErrorActionPreference = "Continue"
+    & $cli upload -p $teensy.port.address --fqbn $Fqbn --input-dir $out $sketch 2>&1 | Out-String | Write-Output
+    if ($LASTEXITCODE -ne 0) { throw "upload failed" }
+    Write-Output "Flashed."
+    exit 0
+}
 
 # A running sketch with USB serial jumps to the bootloader by itself (1200 baud touch)
 $ErrorActionPreference = "Continue"
