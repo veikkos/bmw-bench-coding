@@ -90,6 +90,10 @@ export class Router {
       return answers.map((a) => ({ src: this.mapBack(a.src), uds: a.uds }));
     } catch (e) {
       this.log(`${hex([tgt])} ${hex(uds)} failed: ${e.message}`);
+      // A lost frame looks like no answer. Stay silent then: the client resends on its own
+      // (EDIABAS after ~1.2 s) and the retry's answer goes through, where a made-up reject
+      // would abort the whole job (NCS coding) even though the retry succeeds.
+      if (e.message === 'NO_ANSWER') return [];
       return [{ src: tgt, uds: neg(sid, 0x10) }];
     }
   }
