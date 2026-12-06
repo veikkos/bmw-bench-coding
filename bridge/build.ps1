@@ -39,8 +39,11 @@ if ($Board -eq "teensy41") {
     if (-not $teensy) { throw "no Teensy found (press its program button if it does not show up)" }
     # The loader prints progress on stderr, which must not count as an error
     $ErrorActionPreference = "Continue"
-    & $cli upload -p $teensy.port.address --fqbn $Fqbn --input-dir $out $sketch 2>&1 | Out-String | Write-Output
+    $log = & $cli upload -p $teensy.port.address --fqbn $Fqbn --input-dir $out $sketch 2>&1 | Out-String
+    Write-Output $log
     if ($LASTEXITCODE -ne 0) { throw "upload failed" }
+    # The loader exits 0 even when it could not reboot the Teensy (port held by another program)
+    if ($log -match "did not respond") { throw "Teensy not flashed: close what holds its COM port, or press its program button" }
     Write-Output "Flashed."
     exit 0
 }
