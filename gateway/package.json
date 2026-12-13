@@ -1,8 +1,9 @@
 {
   "name": "esys-gateway-stand-in",
   "private": true,
+  "license": "MIT",
   "type": "module",
-  "description": "HSFZ gateway stand-in for coding the bench F02 cluster with E-Sys",
+  "description": "HSFZ gateway stand-in for coding a BMW cluster on the bench",
   "dependencies": {
     "serialport": "^12.0.0"
   }

@@ -1,4 +1,4 @@
-// Diagnostic bridge for the gateway stand-in (docs/DESIGN.md).
+// Diagnostic bridge for the gateway stand-in in gateway/.
 // Teensy 4.x with FlexCAN (CAN1) or a Longan Serial CAN module (Serial1), or
 // Pro Micro (ATmega32U4) + MCP2515 (8 MHz, CS pin 10).
 //

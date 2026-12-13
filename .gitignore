@@ -3,3 +3,4 @@ build/
 logs/
 local/
 bridge/bridge/can_backend.h
+coding_backup_*.txt

@@ -4,7 +4,7 @@
 // --car picks the CAN bitrate, keep-awake frames and address map (lib/cars.js), default f02.
 // --coding sends the car's coding keep-awake frames instead (E90: "engine running", without which
 // the cluster refuses coding writes; it lights warning lamps, so leave it off otherwise).
-// See DESIGN.md. Logs go to the console and logs/YYYY-MM-DD.log.
+// Logs go to the console and logs/YYYY-MM-DD.log.
 import dgram from 'node:dgram';
 import fs from 'node:fs';
 import net from 'node:net';
