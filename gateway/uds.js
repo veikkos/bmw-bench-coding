@@ -1,12 +1,13 @@
 // Diagnostic requests to the cluster through the bridge sketch.
-//   node uds.js [--car f02|e90] [--port COM9] [--addr 86] [--coding] "22 F1 90" "10 03" ...
-//   node uds.js [--car f02] [--port COM9] [--addr 86] backup <file>   reads UDS 22 3000..37FF (F-series)
+//   node uds.js [--car f02|f40|e90] [--port COM9] [--addr 86] [--coding] "22 F1 90" "10 03" ...
+//   node uds.js [--car f02|f40] [--port COM9] [--addr 86] backup <file>   reads UDS 22 3000..37FF (F-series)
 // --addr defaults to where the car's cluster answers (cars.js).
 // --coding sends the car's codingKeepAwake frames, like gateway.js --coding (E90: writes need them).
 // Run it while gateway.js is stopped: both need the serial port.
 import fs from 'node:fs';
 import { Bridge, hex } from './lib/bridge.js';
 import { carProfile } from './lib/cars.js';
+import { readGroups, groupLine, failedLine } from './lib/backup.js';
 
 const args = process.argv.slice(2);
 let port = 'COM9';
@@ -22,7 +23,7 @@ for (let i = 0; i < args.length; i++) {
   else rest.push(args[i]);
 }
 if (!rest.length) {
-  console.log('usage: node uds.js [--car f02|e90] [--port COM9] [--addr 86] [--coding] "22 F1 90" ... | backup <file>');
+  console.log('usage: node uds.js [--car f02|f40|e90] [--port COM9] [--addr 86] [--coding] "22 F1 90" ... | backup <file>');
   process.exit(1);
 }
 
@@ -38,20 +39,16 @@ bridge.on('pending', (a) => console.log(`  (response pending from ${hex([a.src])
 try {
   if (rest[0] === 'backup') {
     const file = rest[1] || `coding_backup_${new Date().toISOString().slice(0, 10)}.txt`;
-    const lines = [];
-    for (let id = 0x3000; id <= 0x37FF; id++) {
-      const req = Buffer.from([0x22, id >> 8, id & 0xFF]);
-      let ans;
-      try { ans = await bridge.request(addr, req, { timeoutMs: 300 }); } catch (e) { continue; }
-      const u = ans[0]?.uds;
-      if (!u || u[0] !== 0x62) continue;
-      const data = u.subarray(3);
-      const line = `${id.toString(16).toUpperCase()} [${data.length}] ${hex(data)}`;
-      lines.push(line);
-      console.log(line);
-    }
+    const { groups, failed, aborted } = await readGroups(bridge, addr, { onGroup: (g) => console.log(groupLine(g)) });
+    const lines = [...groups.map(groupLine), ...failed.map(failedLine)];
+    if (aborted) lines.push(`# ABORTED: ${aborted}`);
     fs.writeFileSync(file, lines.join('\n') + '\n');
-    console.log(`${lines.length} groups written to ${file}`);
+    console.log(`${groups.length} groups written to ${file}`);
+    if (failed.length || aborted) {
+      for (const f of failed) console.log(failedLine(f));
+      console.log(`INCOMPLETE BACKUP: ${failed.length} groups not read${aborted ? `, aborted: ${aborted}` : ''}`);
+      process.exitCode = 1;
+    }
   } else {
     for (const r of rest) {
       const req = parse(r);

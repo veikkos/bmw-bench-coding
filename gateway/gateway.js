@@ -1,6 +1,6 @@
 // HSFZ gateway stand-in: E-Sys (F-series) or EDIABAS with Interface = ENET (E-series, NCS Expert,
 // Tool32) connects to tcp://127.0.0.1:6801 as if it were a car's ZGW.
-//   node gateway.js [--car f02|e90] [--coding] [--port COM9] [--map 60=86]
+//   node gateway.js [--car f02|f40|e90] [--coding] [--port COM9] [--map 60=86]
 // --car picks the CAN bitrate, keep-awake frames and address map (lib/cars.js), default f02.
 // --coding sends the car's coding keep-awake frames instead (E90: "engine running", without which
 // the cluster refuses coding writes; it lights warning lamps, so leave it off otherwise).

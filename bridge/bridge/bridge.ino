@@ -149,7 +149,9 @@ static bool canRead(uint32_t& id, uint8_t& len, uint8_t* buf) {
 #include <SPI.h>
 #include <mcp_can.h>
 #define CS_PIN 10
-#define FC_STMIN 0
+// The MCP2515 holds two received frames. The F40 sends consecutive frames back-to-back, which
+// overruns it while we send a frame of our own, so the cluster is asked to space them.
+#define FC_STMIN 3
 static MCP_CAN s_can(CS_PIN);
 
 static bool canBegin(uint16_t kbps) {
@@ -212,6 +214,7 @@ static Periodic s_periodic[MAX_PERIODIC];
 static uint8_t s_nPeriodic;
 static bool s_configured;
 
+// Sends at most one frame per call, so that received frames are read in between
 static void sendPeriodic(uint32_t now) {
     for (uint8_t i = 0; i < s_nPeriodic; ++i) {
         Periodic& p = s_periodic[i];
@@ -226,6 +229,7 @@ static void sendPeriodic(uint32_t now) {
         }
         if (p.flags & F_CRC) p.data[0] = crc8(&p.data[1], p.len - 1, p.crc_xor);
         canTx(p.id, p.data, p.len);
+        return;
     }
 }
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<fa xmlns="http://bmw.com/2005/psdz.data.fa">
+    <header createdBy="E-Sys" date="2026-12-27" time="12:00:00" vinLong="WBA00000000000000"/>
+    <standardFA colourCode="0475" faVersion="3" fabricCode="LCSW" series="F040" timeCriteria="1120" typeKey="7L11">
+        <eCodes/>
+        <saCodes>
+            <saCode>2VB</saCode>
+            <saCode>2VE</saCode>
+            <saCode>552</saCode>
+            <saCode>5AC</saCode>
+            <saCode>5AQ</saCode>
+            <saCode>5DF</saCode>
+            <saCode>5DM</saCode>
+            <saCode>6AF</saCode>
+            <saCode>845</saCode>
+            <saCode>855</saCode>
+            <saCode>8TF</saCode>
+        </saCodes>
+        <hoCodes/>
+    </standardFA>
+</fa>

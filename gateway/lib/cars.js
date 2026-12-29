@@ -31,6 +31,30 @@ export const CARS = {
       { id: 0x0C0, periodMs: 200, data: [0xF0, 0xFF], ctrByte: 0, ctr: 'nibble' },
     ],
   },
+  f40: {
+    name: 'F40',
+    bitrate: 500,
+    addrMap: { 0x60: 0x60 },
+    readVin: true,
+    // From f40-can-cluster. Once asleep the cluster wakes only from a 12 V restart, so these have
+    // to be running before the 12 V comes on.
+    keepAwake: [
+      // Terminal status KL15 (canSendIgnitionFrame)
+      { id: 0x12F, periodMs: 100, data: [0x00, 0x80, 0x8A, 0xDD, 0xF1, 0x01, 0x30, 0x06], crcXor: 0x44, ctrByte: 1, ctr: 'nibble' },
+      // Gateway network management. With the F02 payload the F40 sleeps after about 6 s.
+      { id: 0x510, periodMs: 100, data: [0x40, 0x10, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF] },
+      // Vehicle status, terminal R on (canSendVehicleStatus)
+      { id: 0x03C, periodMs: 100, data: [0x00, 0xA0, 0x02, 0x12, 0x01, 0x00, 0x2A, 0xFF], crcXor: 0x91, ctrByte: 1, ctr: 'nibble' },
+      // Parked car: speed 0, gear P, engine speed 0
+      { id: 0x1A1, periodMs: 100, data: [0x00, 0xC0, 0x00, 0x00, 0x81], crcXor: 0xA9, ctrByte: 1, ctr: 'nibble' },
+      { id: 0x3FD, periodMs: 100, data: [0x00, 0x00, 0x20, 0xFC, 0xFF], crcXor: 0xD6, ctrByte: 1, ctr: 'nibble' },
+      { id: 0x0F3, periodMs: 100, data: [0x00, 0x00, 0x00, 0xC0, 0xF0, 0x44, 0xFF, 0xFF], crcXor: 0x7A, ctrByte: 1, ctr: 'nibble' },
+      // Vehicle state
+      { id: 0x3A0, periodMs: 200, data: [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00] },
+      // Gateway alive
+      { id: 0x0C0, periodMs: 100, data: [0xF0, 0xFF], ctrByte: 0, ctr: 'nibble' },
+    ],
+  },
   e90: {
     name: 'E90',
     bitrate: 100,  // K-CAN
